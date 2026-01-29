@@ -640,6 +640,12 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         let currentRankings = [];
         let deleteFromRank = 0;
 
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
         async function fetchAPI(endpoint) {
             const res = await fetch('/api/' + endpoint);
             return res.json();
@@ -671,24 +677,24 @@ HTML_TEMPLATE = """<!DOCTYPE html>
             container.innerHTML = `
                 <div style="display: flex; flex-direction: column; align-items: center; flex: 1; max-width: 45%;">
                     <div class="image-card" onclick="vote(0)" style="max-width: 100%;">
-                        <img src="/images/${encodeURIComponent(data.image1)}" alt="${data.image1}">
+                        <img src="/images/${encodeURIComponent(data.image1)}" alt="">
                         <div class="image-info">
-                            ${data.image1}<br>
+                            ${escapeHtml(data.image1)}<br>
                             <span class="image-rating">Rating: ${data.rating1}</span>
                         </div>
                     </div>
-                    <button class="btn-exclude" onclick="excludeImage('${data.image1.replace(/'/g, "\\'")}')">この画像を除外</button>
+                    <button class="btn-exclude" onclick="excludeImage(0)">この画像を除外</button>
                 </div>
                 <div class="or-text">VS</div>
                 <div style="display: flex; flex-direction: column; align-items: center; flex: 1; max-width: 45%;">
                     <div class="image-card" onclick="vote(1)" style="max-width: 100%;">
-                        <img src="/images/${encodeURIComponent(data.image2)}" alt="${data.image2}">
+                        <img src="/images/${encodeURIComponent(data.image2)}" alt="">
                         <div class="image-info">
-                            ${data.image2}<br>
+                            ${escapeHtml(data.image2)}<br>
                             <span class="image-rating">Rating: ${data.rating2}</span>
                         </div>
                     </div>
-                    <button class="btn-exclude" onclick="excludeImage('${data.image2.replace(/'/g, "\\'")}')">この画像を除外</button>
+                    <button class="btn-exclude" onclick="excludeImage(1)">この画像を除外</button>
                 </div>
             `;
         }
@@ -717,9 +723,9 @@ HTML_TEMPLATE = """<!DOCTYPE html>
             list.innerHTML = data.rankings.map((item, index) => `
                 <div class="ranking-item">
                     <div class="rank-number rank-${index + 1}">#${index + 1}</div>
-                    <img src="/images/${encodeURIComponent(item.name)}" alt="${item.name}" onclick="openModal('${item.name.replace(/'/g, "\\'")}')">
+                    <img src="/images/${encodeURIComponent(item.name)}" alt="" onclick="openModal(${index})">
                     <div class="ranking-info">
-                        <div class="ranking-name">${item.name}</div>
+                        <div class="ranking-name">${escapeHtml(item.name)}</div>
                         <div class="ranking-stats">
                             <span class="rating-value">Rating: ${item.rating}</span> |
                             勝: ${item.wins} / 負: ${item.losses} / 比較: ${item.matches}回
@@ -747,8 +753,9 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         }
 
         // モーダル関連
-        function openModal(filename) {
+        function openModal(index) {
             event.stopPropagation();
+            const filename = currentRankings[index].name;
             const modal = document.getElementById('image-modal');
             const modalImg = document.getElementById('modal-image');
             const modalFilename = document.getElementById('modal-filename');
@@ -808,8 +815,9 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         }
 
         // 画像を除外（removedフォルダに移動）
-        async function excludeImage(filename) {
-            if (!confirm(`「${filename}」を除外しますか？\n（removedフォルダに移動されます）`)) {
+        async function excludeImage(index) {
+            const filename = currentPair[index];
+            if (!filename || !confirm(`「${filename}」を除外しますか？\n（removedフォルダに移動されます）`)) {
                 return;
             }
 
